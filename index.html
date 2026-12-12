@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Б66 — робочий кабінет</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">Б</div><div><strong>Б66</strong><small>Робочий кабінет</small></div></div>
+      <nav id="navigation">
+        <button class="nav-item active" data-page="overview">Огляд</button>
+        <button class="nav-item" data-page="stocks">Залишки</button>
+        <button class="nav-item" data-page="additional">Доприход</button>
+        <button class="nav-item" data-page="catalog">Каталог</button>
+        <button class="nav-item" data-page="report">Звіт</button>
+        <button class="nav-item" data-page="sales">Продажі</button>
+        <button class="nav-item" data-page="history">Історія звітів</button>
+      </nav>
+      <div class="sidebar-foot"><span class="status-dot"></span> Локальний режим<br><small>Хмарну синхронізацію підключимо після налаштування доступу.</small></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">КОМАНДА Б66</div><h1 id="page-title">Огляд</h1></div>
+        <div class="top-actions"><span id="today-label" class="date-label"></span><button class="button secondary" id="refresh-btn">Оновити дані</button></div>
+      </header>
+
+      <section class="page active" id="page-overview">
+        <div class="welcome"><div><div class="eyebrow light">ЩОДЕННИЙ КОНТРОЛЬ</div><h2>Усе важливе — в одному місці</h2><p>Стан завантажень і товарних залишків за вибраний день.</p></div><div class="welcome-icon">Б66</div></div>
+        <div class="toolbar"><label>Дата огляду <input type="date" id="overview-date"></label></div>
+        <div class="status-grid" id="overview-status"></div>
+        <div class="metric-card"><div><span class="muted">Товарів із нульовими залишками</span><strong id="zero-count">—</strong></div><button class="button secondary" data-go="stocks">Переглянути залишки</button></div>
+      </section>
+
+      <section class="page" id="page-stocks">
+        <div class="section-head"><div><h2>Залишки</h2><p>Ранковий файл і денний переброс зберігаються окремо.</p></div></div>
+        <div class="tabs" id="stock-tabs">
+          <button class="tab active" data-stock-tab="morning">Ранкові залишки</button>
+          <button class="tab" data-stock-tab="transfer">Денний переброс</button>
+          <button class="tab" data-stock-tab="history">Історія</button>
+        </div>
+        <div class="toolbar wrap">
+          <label>Дата <input type="date" id="stock-date"></label>
+          <div class="segmented"><button class="active" data-stock-view="all">Усі товари</button><button data-stock-view="categories">За категоріями</button></div>
+          <input class="search" id="stock-search" placeholder="Пошук товару…">
+        </div>
+        <div id="stock-morning" class="stock-panel">
+          <div class="upload-panel"><div><strong>Завантажити ранкові залишки</strong><p>Excel-файл .xlsx або .xls. Для погодженого шаблону: назва — колонка B, упаковки — колонка C.</p></div><label class="button primary file-button">Обрати файл<input type="file" id="stock-file" accept=".xlsx,.xls,.csv"></label></div>
+          <div id="stock-message" class="notice">Оберіть дату або завантажте файл із залишками.</div>
+          <div id="stock-list" class="product-grid"></div>
+        </div>
+        <div id="stock-transfer" class="stock-panel hidden">
+          <div class="upload-panel"><div><strong>Денний переброс</strong><p>Завантажте фото або скриншот. Розпізнані позиції потрібно перевірити й підтвердити перед збереженням.</p></div><label class="button primary file-button">Завантажити фото<input type="file" id="transfer-file" accept="image/*"></label></div>
+          <div id="transfer-review" class="hidden"></div>
+          <div id="transfer-history" class="notice">Збережених перебросів за цю дату поки немає.</div>
+        </div>
+        <div id="stock-history" class="stock-panel hidden"><div id="stock-history-list"></div></div>
+      </section>
+
+      <section class="page" id="page-additional">
+        <div class="section-head"><div><h2>Доприход</h2><p>Окремий облік переміщень — не змінює основні залишки.</p></div></div>
+        <div class="upload-panel"><div><strong>Завантажити фото або скриншот документа</strong><p>Після завантаження можна вручну внести або перевірити позиції.</p></div><label class="button primary file-button">Обрати фото<input type="file" id="additional-file" accept="image/*"></label></div>
+        <div id="additional-review"></div><h3 class="subheading">Історія доприходів</h3><div id="additional-list"></div>
+      </section>
+
+      <section class="page" id="page-catalog">
+        <div class="section-head"><div><h2>Каталог товарів</h2><p>Єдине джерело назв, об'ємів, категорій і фотографій.</p></div><button class="button primary" id="add-product-btn">＋ Додати товар</button></div>
+        <div class="toolbar wrap"><input class="search" id="catalog-search" placeholder="Пошук товару…"><select id="catalog-category"><option value="">Усі категорії</option></select><div class="segmented"><button class="active" data-catalog-view="cards">Картки</button><button data-catalog-view="list">Список</button></div><button class="button secondary" id="pdf-open">Створити PDF-каталог</button></div>
+        <div id="catalog-content"></div>
+        <div id="product-editor" class="modal hidden"><div class="modal-card"><div class="modal-head"><h3 id="editor-title">Новий товар</h3><button class="icon-button" data-close="product-editor">×</button></div><form id="product-form"><input type="hidden" id="product-id"><label>Назва<input id="product-name" required></label><div class="form-row"><label>Об'єм<input id="product-volume"></label><label>Категорія<input id="product-category" list="category-options" value="Інше"></label></div><datalist id="category-options"><option>Енергетики</option><option>Вода</option><option>Коли</option><option>Соки</option><option>Чаї</option><option>Тоніки</option><option>Інше</option></datalist><label class="check-line"><input type="checkbox" id="product-active" checked> Активний товар</label><label>Фотографії<input type="file" id="product-photos" accept="image/*" multiple></label><div id="photo-preview" class="photo-preview"></div><button class="button primary" type="submit">Зберегти товар</button></form></div></div>
+        <div id="pdf-modal" class="modal hidden"><div class="modal-card"><div class="modal-head"><h3>Підготовка PDF-каталогу</h3><button class="icon-button" data-close="pdf-modal">×</button></div><p class="muted">За замовчуванням вибрані всі активні товари. Зніміть позначки з непотрібних.</p><label>Формат <select id="pdf-format"><option value="a4">A4</option><option value="compact">Компактний</option></select></label><div id="pdf-selection" class="selection-list"></div><button class="button primary" id="make-pdf">Створити PDF для друку</button></div></div>
+      </section>
+
+      <section class="page" id="page-report">
+        <div class="section-head"><div><h2>Звіт</h2><p>Завантажте Excel — дані розподіляться за аркушами автоматично.</p></div><label class="button primary file-button">Завантажити звіт<input type="file" id="report-file" accept=".xlsx,.xls"></label></div>
+        <div id="report-message" class="notice">Очікується файл звіту.</div>
+        <div id="report-tabs" class="tabs"></div><div id="report-content"></div>
+      </section>
+
+      <section class="page" id="page-sales">
+        <div class="section-head"><div><h2>Продажі</h2><p>Виберіть дату та конкретний маршрут.</p></div></div>
+        <div class="toolbar wrap"><label>Дата <input type="date" id="sales-date"></label><label>Маршрут <select id="route-select"><option value="">Оберіть маршрут</option></select></label><input class="search" id="sales-search" placeholder="Пошук торгової точки…"></div>
+        <div id="sales-summary"></div><div id="sales-content" class="table-wrap"></div>
+      </section>
+
+      <section class="page" id="page-history">
+        <div class="section-head"><div><h2>Історія звітів</h2><p>Усі завантаження звітів за датами.</p></div></div><div id="report-history"></div>
+      </section>
+      <div id="toast" class="toast hidden"></div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
